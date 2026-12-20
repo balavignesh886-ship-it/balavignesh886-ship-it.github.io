@@ -1,0 +1,46 @@
+:root{--bg:#fff;--fg:#1b1f24;--mut:#5a6572;--acc:#0b5fff;--acc2:#e8f0ff;--bd:#dde3ea;--ph:#fff3bf;--w:46rem}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font:1.0625rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg)}
+a{color:var(--acc)}a:hover{text-decoration-thickness:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem;z-index:9}
+header.site{border-bottom:1px solid var(--bd)}
+.bar{max-width:64rem;margin:0 auto;padding:.9rem 1.25rem;display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between}
+.brand{font-weight:700;color:var(--fg);text-decoration:none}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.25rem 1.1rem}
+nav a{color:var(--fg);text-decoration:none;font-size:.95rem}nav a:hover,nav a[aria-current]{color:var(--acc);text-decoration:underline}
+main{max-width:var(--w);margin:0 auto;padding:2rem 1.25rem 3rem}
+main.wide{max-width:64rem}
+h1{font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.2;margin:.2em 0 .5em}
+h2{font-size:1.5rem;line-height:1.3;margin:2.2em 0 .5em}h3{font-size:1.15rem;margin:1.6em 0 .3em}
+.lede{font-size:1.2rem;color:#2b333c}
+.eyebrow{color:var(--mut);font-size:.9rem;text-transform:uppercase;letter-spacing:.06em;margin:0}
+.meta{color:var(--mut);font-size:.95rem}
+.btns{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.25rem 0}
+.btn{display:inline-block;padding:.65rem 1.1rem;border-radius:.5rem;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}
+.btn.alt{background:var(--acc2);color:var(--acc)}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));margin:1rem 0}
+.card{border:1px solid var(--bd);border-radius:.6rem;padding:1rem 1.1rem}
+.card h3{margin:.1em 0 .3em}.card p{margin:.3em 0}
+.tags{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.4rem}.tags li{background:#f2f5f9;border-radius:.4rem;padding:.2rem .6rem;font-size:.92rem}
+.clients li{margin:.3rem 0}
+.flow{list-style:none;counter-reset:s;margin:1.2rem 0;padding:0;display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+.flow li{counter-increment:s;position:relative;border:2px solid var(--acc);border-radius:.6rem;padding:.8rem 1rem;background:var(--acc2)}
+.flow li:before{content:counter(s);position:absolute;top:-.8rem;left:.8rem;background:var(--acc);color:#fff;width:1.6rem;height:1.6rem;border-radius:50%;text-align:center;font-weight:700;line-height:1.6rem;font-size:.9rem}
+.flow strong{display:block;margin-bottom:.2rem}
+.flow li:not(:last-child):after{content:"\2192";position:absolute;right:-.85rem;top:50%;transform:translateY(-50%);color:var(--acc);font-weight:700;background:#fff;border-radius:50%}
+.loop{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.97rem}th,td{border:1px solid var(--bd);padding:.5rem .65rem;text-align:left;vertical-align:top}th{background:#f2f5f9}
+.tablewrap{overflow-x:auto}
+mark.ph{background:var(--ph);padding:0 .25em;border-radius:.25em;font-weight:600}
+.box{border-left:4px solid var(--acc);background:#f6f9ff;padding:.7rem 1rem;margin:1rem 0;border-radius:0 .4rem .4rem 0}
+.box.warn{border-color:#c98a00;background:#fffaf0}
+pre{background:#0f1720;color:#e6edf3;padding:1rem;border-radius:.5rem;overflow-x:auto;font-size:.85rem;line-height:1.5}
+code{font-size:.92em}
+blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:4px solid var(--bd);color:#333;background:#fafbfc}
+.cmp{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))}
+.cmp>div{border:1px solid var(--bd);border-radius:.6rem;padding:.2rem 1rem 1rem}
+.src{font-size:.95rem}.src li{margin:.4rem 0}
+footer.site{border-top:1px solid var(--bd);color:var(--mut);font-size:.92rem}
+footer.site .bar{justify-content:flex-start}
+@media(max-width:40rem){.flow li:not(:last-child):after{content:"\2193";right:50%;top:auto;bottom:-.95rem;transform:translateX(50%)}}
+@media print{header.site nav,.btns,.skip{display:none}body{font-size:10.5pt}pre{white-space:pre-wrap}.pb{page-break-before:always}a{color:inherit}}

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Content Quality Grader by Balavignesh R (works offline)</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1c1c1a;--mut:#6b6b66;--card:#fff;--bd:#dcdcd4;--ac:#1d5c4a;--warn:#a15c00;--bad:#a32121;--ok:#1d6b2f}
+@media(prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecece6;--mut:#a0a09a;--card:#1f1f1c;--bd:#38382f;--ac:#6fcfae;--warn:#e0a24a;--bad:#ef7a7a;--ok:#78d68e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px}
+.sub{color:var(--mut);margin:0 0 14px}.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin:10px 0}
+textarea{width:100%;min-height:220px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:10px}
+input,select{background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;font:inherit}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+@media(prefers-color-scheme:dark){button{color:#10201a}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.stat{border:1px solid var(--bd);border-radius:8px;padding:8px 10px}.stat b{display:block;font-size:20px}.stat span{color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600;font-size:12px}
+.flag{border-left:3px solid var(--warn);padding:4px 10px;margin:6px 0;background:var(--card)}.bad{color:var(--bad);font-weight:600}.ok{color:var(--ok)}.mut{color:var(--mut)}
+code{background:var(--bg);padding:1px 5px;border-radius:4px}.pill{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--bd);font-size:13px}
+.big{font-size:20px;font-weight:700}small{color:var(--mut)}.note{font-size:13px;color:var(--mut)}
+</style></head><body><main>
+<h1>Content Quality Grader</h1>
+<p class="sub">Built by <a href="./">Balavignesh R</a>, SEO &amp; AEO/GEO content specialist. New here? Click <b>Load sample draft</b> to see the checks on a flawed demo draft. Runs in your browser. Nothing is uploaded or saved. Paste a page (text, Markdown or HTML) to get exact counts and leads, then record your verdict on 14 lenses with evidence. There is no composite score.</p>
+<div class="card note"><b>How accurate is this?</b> The counts (words, sentences, headings, dates, links, schema matches) are exact for what you paste, but word and sentence counts can differ by a few percent from the Python script in the skill, which is the reference. Phrase and claim flags are <i>leads</i>: read each one before acting. The 14 lens verdicts are judgement calls that you (or Claude, in a fresh chat) make from evidence. Nothing here predicts rankings.</div>
+<h2>1. Paste the content</h2>
+<div class="card">
+<textarea id="src" placeholder="Paste a blog post, page, FAQ, glossary term, help article or HTML with JSON-LD..."></textarea>
+<div class="row"><label>Content type <select id="ctype"><option>blog</option><option>guide</option><option>service page</option><option>landing page</option><option>category page</option><option>product page</option><option>FAQ</option><option>glossary</option><option>help article</option><option>email</option><option>other</option></select></label>
+<label>Main query (optional) <input id="kw" size="26"></label><label>Today <input id="today" type="date"></label>
+<input type="file" id="file" accept=".md,.txt,.html,.htm,.json"><button id="run">Run checks</button><button class="sec" id="clear">Clear</button><button class="sec" id="sample">Load sample draft</button></div></div>
+<div id="results" hidden>
+<h2>2. Exact counts</h2><div class="card"><div class="grid" id="stats"></div></div>
+<h2>3. Leads to confirm by reading</h2><div class="card" id="flags"></div>
+<h2>4. Claims tracer</h2><div class="card"><p class="note">Every sentence with a number or statistic. Type the source you checked for each one (a URL, file name or "client data, date"). Anything left blank is exported as <b>UNSOURCED</b>.</p><div id="trace"></div></div>
+<h2>5. Phrases and risky words</h2><div class="card" id="words"></div>
+<h2>6. Structured data and links</h2><div class="card" id="schema"></div>
+<h2>7. The 14 lenses: your verdicts</h2>
+<div class="card"><p class="note">Choose a verdict and write one line of evidence: a quote, a count or something you checked is absent. Choose "Can't judge" if the information is missing; never mark Weak for something you can't see. Any Blocker means the content is not ready.</p><table id="lens"><thead><tr><th>#</th><th>Lens</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody></tbody></table></div>
+<h2>8. Overall call</h2><div class="card"><div id="overall" class="big"></div><div id="overallnote" class="mut"></div><p class="note">Checklist tally for Google's 32 questions (optional): met <input id="t1" size="2"> partly <input id="t2" size="2"> not met <input id="t3" size="2"> N/A <input id="t4" size="2"> (a tally, not a quality score)</p></div>
+<h2>8b. Human final pass (a script cannot do these)</h2><div class="card"><p class="note">Tick each box only after you did it by reading. Unticked boxes show as NOT DONE in the report.</p>
+<label><input type="checkbox" class="hp"> Every FAQ answer actually answers its question (first sentence, no self-praise).</label><br>
+<label><input type="checkbox" class="hp"> Numbers agree and add up: no two figures for one thing, prices and sums checked.</label><br>
+<label><input type="checkbox" class="hp"> Every author or reviewer is a real person with a credential I can see.</label><br>
+<label><input type="checkbox" class="hp"> Every claim in the claims tracer has a source I opened, with its date.</label></div>
+<h2>9. Take it out</h2><div class="card"><div class="row"><button id="dl">Download report (.md)</button><button class="sec" id="cp">Copy fresh-session prompt for Claude</button><button class="sec" id="cpr">Copy report</button><button class="sec" id="pr">Print / save QA report as PDF</button></div>
+<p class="note">The Claude prompt contains your content, these findings and the grading rules. Paste it into a new Claude chat to get the lens verdicts judged from evidence, then compare with yours.</p><div id="msg" class="ok"></div></div>
+</div>
+<script>
+// Deterministic checks. Every flag is a lead for a human to confirm, never a verdict.
+const AI_PHRASES=[/in today'?s fast-paced world/i,/in today'?s digital age/i,/ever-evolving/i,/\bdelv\w*/i,/\bdiv(?:e|ing) into\b/i,/let'?s dive in/i,/game-?chang\w*/i,/unlock the power/i,/harness the power/i,/\bunleash\w*/i,/\bseamless\w*/i,/\brobust\w*/i,/\bleverag\w*/i,/cutting-edge/i,/a testament to/i,/plays? a crucial role/i,/it'?s important to note/i,/navigate the complexities/i,/\bembark\w*/i,/\btapestry/i,/look no further/i,/elevate your/i,/in conclusion/i,/whether you'?re a/i,/in the realm of/i,/when it comes to/i,/at the end of the day/i,/a wide range of/i,/comprehensive guide/i,/ultimate guide/i,/\bmoreover\b/i,/\bfurthermore\b/i,/\badditionally\b/i,/it'?s worth noting/i,/in the world of/i,/\bsupercharge\w*/i,/\bmeticulous\w*/i,/\bpivotal\b/i,/\bparamount\b/i,/\bmyriad\b/i,/needless to say/i,/without further ado/i,/\bdemystify\w*/i,/\bholistic\b/i,/treasure trove/i,/ever-changing/i,/dive deeper/i];
+const CLAIMS={"Absolutes and superlatives":[/\bbest\b/i,/(?<!\w)#\s?1\b/,/\bnumber one\b/i,/\btop-rated\b/i,/\bleading\b/i,/\bguarantee\w*/i,/\brisk-free\b/i,/\b100\s?%/,/\balways\b/i,/\bnever\b/i,/\bcures?\b/i,/\bclinically proven\b/i,/\bproven\b/i,/\bmiracle\b/i,/\binstant\w*/i,/\bpermanent(?! resident)\w*/i,/\b(?:warm|cold|light|strong|cheap|fast|safe|tough|soft)est\b/i,/\b(?:water|bear|weather|wind|leak|rip|tear|fire|shock|crush|puncture)[- ]?proof\b/i,/\blifetime\b/i,/\bzero risk\b/i,/\bno risk\b/i,/\bwill (?:reduce|cure|fix|eliminate|prevent)\b/i],
+"Urgency":[/limited time/i,/only today/i,/\bhurry\b/i,/last chance/i,/act now/i],
+"Health, money or safety":[/\b(?:treats|treating|treatment for)\b/i,/\bprevents?\b/i,/\bguaranteed returns?\b/i,/\breturns? (?:guaranteed|of \d+\s?%)/i,/\bprofits? (?:guaranteed|of \d+)/i,/interest rate/i,/\binvestment returns?\b/i,/\bsafe\b/i,/side effects?/i,/\bstop (?:any|taking|your) \w+/i],
+"Outdated SEO claims (check: stated as current fact?)":[/\bFID\b/,/first input delay/i,/llms\.txt/i,/keyword density/i,/exact word count/i,/\bFAQ(?:Page)? rich results?/i,/\bHowTo rich results?/i]};
+const PLACEHOLDERS=[/\[city\]/i,/\{\{/,/\}\}/,/\[insert/i,/lorem ipsum/i,/\bTODO\b/,/\bTBD\b/,/\bXXX+\b/,/\[Name\]/i,/<brand>/i,/\[NEED:/];
+const STAT=/\d[\d,.]*\s?%|\b\d+(?:\.\d+)?\s?(?:x|×|times)\b|[₹$€£]\s?\d|\b(?:rs\.?|inr|usd)\s?\d|studies show|research shows|according to|\b\d[\d,.]*\s?(?:kg|mg|litres?|liters?|ml|km|cm|mm|watts?|psi|lakh|crore|million|billion|users|customers|households|people|patients|devices|licences|licenses)\b/i;
+const NAMED=/(?:according to) (?:the |a |an )?(?!studies\b|experts?\b|research\b|many\b|some\b|one\b|reports?\b|sources?\b|analysts?\b|surveys?\b|people\b|most\b|several\b|various\b|recent\b)[A-Z0-9]|\b[A-Z][\w&'’.-]*(?:\s+(?:of|for|and|the|[A-Z][\w&'’.-]*)){0,6}\s+(?:survey|study|report|notice|panel|census|index|bulletin|statistics|analysis|poll|guidance|publication)\b|\(\s*n\s?=\s?\d|\bpublished\b[^.]{0,30}\b20\d\d\b|\b(?:IRS|CDC|FDA|NIH|BLS|USCIS|FTC|SEC|WHO|Census Bureau|Federal Reserve)\b/i;
+const PRICE_ONLY=/\d[\d,.]*\s?%|\bstudies show|research shows|according to|\b\d+(?:\.\d+)?\s?(?:x|×|times)\b|\b(?:million|billion|lakh|crore|users|customers|households|people|patients)\b/i;
+const MONEY_CLAIM=/\b(save[sd]?|saving|increase[sd]?|grow[ns]?|grew|earn(?:s|ed)?|average|avg|limit|cap|raise[sd]?|reduce[sd]?|worth|revenue|profit|return|roi|lost|rose|fell|up to)\b/i;
+const SPEC_LINE=/^\s*(?:price|weight|capacity|shipping|dimensions?|size|colou?r|sku|material|cost|fee|rate|from|starts at)\s*[:|]|\b(?:weighs|measures|holds)\b/i;
+function ownFact(s){if(SPEC_LINE.test(s)&&!PRICE_ONLY.test(s))return true;return /[₹$€£]\s?\d/.test(s)&&!PRICE_ONLY.test(s)&&!MONEY_CLAIM.test(s)&&!/\b\d[\d,.]*\s?(?:kg|mg|litres?|liters?|ml|km|cm|mm|watts?|psi|kpa)\b/i.test(s);}
+const SOURCE=/https?:\/\/|www\.|\[\d+\]|\(source:|\bsource:|\bper\s+(?:the\s+)?[A-Z]|\]\(|\[C\d+\]|\(Zenthara|\(GSC|\(GA4|\(Semrush/i;
+const VAGUE=new Set(["click here","read more","here","this link","learn more","more","link"]);
+const MONTHS="(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const DATE=new RegExp("\\b20\\d\\d-\\d\\d-\\d\\d\\b|\\b"+MONTHS+"\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+"+MONTHS+"\\.?,?\\s+\\d{4}\\b","ig");
+function words(t){return (t.match(/[\p{L}\p{N}_'’]+(?:[-–][\p{L}\p{N}_'’]+)*/gu)||[]);}
+function sentences(t){const out=[];for(const line of t.split(/\n+/)){for(const s of line.split(/(?<=[.!?।॥])\s+(?=[\p{Lu}\p{Lo}"“(\[])/u)){const x=s.trim().replace(/^[-•*\d.)\s]+(?=[A-Za-z"“(\[₹$])/,"");if(x.length>1)out.push(x);}}return out;}
+function syl(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(!w)return 0;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,"").replace(/^y/,"");const m=w.match(/[aeiouy]{1,2}/g);return m?m.length:1;}
+function stripMd(raw){return raw.replace(/```[\s\S]*?```/g," ").replace(/~~~[\s\S]*?~~~/g," ");}
+function parse(raw){
+  const isHtml=/<\s*(html|body|p|h1|h2|div|article)\b/i.test(raw);
+  let title=null,meta=null,jsonld=[],links=[],imgs=[],heads=[],body=raw,mdb=null;
+  if(isHtml){
+    const t=raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);title=t?t[1].trim():null;
+    const m=raw.match(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i)||raw.match(/<meta[^>]+content=["']([^"']*)["'][^>]*name=["']description["']/i);meta=m?m[1]:null;
+    for(const x of raw.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)){try{jsonld.push(JSON.parse(x[1]));}catch(e){jsonld.push({__error:String(e)});}}
+    for(const x of raw.matchAll(/<a\b[^>]*href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi))links.push({href:x[1],text:x[2].replace(/<[^>]+>/g,"").trim()});
+    for(const x of raw.matchAll(/<img\b[^>]*>/gi)){const a=x[0].match(/alt=["']([^"']*)["']/i);imgs.push({alt:a?a[1]:null});}
+    for(const x of raw.matchAll(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi))heads.push({level:+x[1],text:x[2].replace(/<[^>]+>/g,"").trim()});
+    body=raw.replace(/<(script|style|nav|footer|noscript|template|svg|head)\b[\s\S]*?<\/\1>/gi," ").replace(/<\/(p|div|section|li|h[1-6]|tr|br)>/gi,"\n").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&#(\d+);/g,(m,n)=>String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi,(m,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&(reg|copy|trade|mdash|ndash|hellip|rsquo|lsquo|ldquo|rdquo|laquo|raquo|bull|middot|euro|pound|yen|cent|times|deg);/g,(m,n)=>({reg:"®",copy:"©",trade:"™",mdash:"—",ndash:"–",hellip:"…",rsquo:"’",lsquo:"‘",ldquo:"“",rdquo:"”",laquo:"«",raquo:"»",bull:"•",middot:"·",euro:"€",pound:"£",yen:"¥",cent:"¢",times:"×",deg:"°"})[n]).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,"\"").replace(/&amp;/g,"&").replace(/[ \t]+/g," ");
+  } else {
+    const s=stripMd(raw);
+    for(const x of s.matchAll(/^(#{1,6})\s+(.+)$/gm))heads.push({level:x[1].length,text:x[2].trim()});
+    for(const x of s.matchAll(/\[([^\]]*)\]\(([^)]+)\)/g))links.push({href:x[2],text:x[1]});
+    for(const x of s.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g))imgs.push({alt:x[1]});
+    mdb=mdBlocks(raw);
+    body=s.replace(/^#{1,6}\s+(.*)$/gm,"$1.").replace(/!?\[([^\]]*)\]\([^)]+\)/g,"$1").replace(/[*_`>|]/g," ");
+    const j=raw.match(/```json[\s\S]*?```/g)||[];for(const b of j){try{jsonld.push(JSON.parse(b.replace(/```json|```/g,"")));}catch(e){}}
+  }
+  const cb=body.replace(/\n{3,}/g,"\n\n").trim();let wordsText=cb,sentList=null;
+  if(mdb){wordsText=mdb.map(b=>b.text).join(" ");sentList=[];for(const b of mdb)if(b.kind==="p"||b.kind==="li")for(const r of splitSents(b.raw))sentList.push(cleanMd(r));}
+  else{const hs=new Set(heads.map(h=>h.text.replace(/\s+/g," ").trim()));sentList=sentences(cb.split("\n").filter(l=>!hs.has(l.replace(/\s+/g," ").trim())).join("\n"));}
+  return {isHtml,title,meta,jsonld,links,imgs,heads,body:cb,wordsText,sentList,mdb};
+}
+function cleanMd(s){return s.replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/<[^>\n]+>/g,"").replace(/[*`]+|(?<![\p{L}\p{N}_])_+|_+(?![\p{L}\p{N}_])/gu,"").replace(/\s+/g," ").trim();}
+function splitSents(t){return t.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(\[₹$])/).map(x=>x.trim()).filter(Boolean);}
+function mdBlocks(raw){const lines=raw.split("\n");let start=0;if(lines.length&&lines[0].trim()==="---"){for(let j=1;j<lines.length;j++){if(["---","..."].includes(lines[j].trim())){start=j+1;break;}}}
+  const blocks=[];let para=[],fence=false;const flush=()=>{if(para.length){blocks.push({kind:"p",raw:para.join(" "),text:cleanMd(para.join(" "))});para=[];}};
+  for(let i=start;i<lines.length;i++){const s=lines[i].trim();if(s.startsWith("```")){flush();fence=!fence;continue;}if(fence)continue;
+    if(!s||/^(-{3,}|\*{3,}|_{3,})$/.test(s)){flush();continue;}
+    const hm=s.match(/^(#{1,6})\s+(.*?)\s*#*$/);
+    if(hm){flush();blocks.push({kind:"h",level:hm[1].length,raw:hm[2],text:cleanMd(hm[2])});}
+    else if(s.startsWith("|")){flush();if(!/^\|?[\s:|-]+\|?$/.test(s)){const r=s.replace(/^\||\|$/g,"").replace(/\|/g," | ");blocks.push({kind:"tr",raw:r,text:cleanMd(r)});}}
+    else if(/^([-*+]|\d+[.)])\s+/.test(s)){flush();const r=s.replace(/^([-*+]|\d+[.)])\s+/,"");blocks.push({kind:"li",raw:r,text:cleanMd(r)});}
+    else para.push(s.replace(/^[> ]+/,""));}
+  flush();return blocks;}
+function hasNum(txt,v){const s=String(v).replace(/[^\d.]/g,"").replace(/\.0+$/,"");if(!s)return true;const re=new RegExp("(?<![\\d.])"+s.replace(/\./g,"\\.")+"(?:\\.0+)?(?![\\d])");return re.test(txt.replace(/,/g,""));}
+function analyse(raw,opts){
+  opts=opts||{};const d=parse(raw);d.mdb=d.mdb||null;const text=d.body;const ws=words(d.wordsText);const ss=d.sentList;
+  const out={stats:{},flags:[],claimsTrace:[],ai:[],claimWords:{},placeholders:[],links:{},schema:[],dates:[],headings:d.heads};
+  const nSyl=ws.reduce((a,w)=>a+syl(w),0);
+  const asl=ss.length?ws.length/ss.length:0;
+  const fk=ss.length&&ws.length?0.39*asl+11.8*(nSyl/ws.length)-15.59:0;
+  const lens=ss.map(s=>words(s).length);
+  out.stats={words:ws.length,sentences:ss.length,avgSentence:+asl.toFixed(1),readingGrade:+fk.toFixed(1),sentencesOver30:lens.filter(n=>n>30).length,sentencesOver40:lens.filter(n=>n>40).length,headings:d.heads.length,h1:d.heads.filter(h=>h.level===1).length,links:d.links.length,images:d.imgs.length};
+  if(d.isHtml&&d.title!=null)out.stats.titleLength=d.title.length;
+  if(d.isHtml&&d.meta!=null)out.stats.metaLength=d.meta.length;
+  if(out.stats.h1>1)out.flags.push("More than one H1 ("+out.stats.h1+").");
+  if(d.isHtml&&d.title==null)out.flags.push("No <title> found.");
+  if(d.isHtml&&d.meta==null)out.flags.push("No meta description found.");
+  if(d.isHtml&&d.title&&d.title.length>60)out.flags.push("Title is "+d.title.length+" characters; it may be cut in results (a guide, not a rule).");
+  if(d.isHtml&&d.meta&&d.meta.length>160)out.flags.push("Meta description is "+d.meta.length+" characters; it may be cut (a guide, not a rule).");
+  // heading skips
+  for(let i=1;i<d.heads.length;i++)if(d.heads[i].level>d.heads[i-1].level+1)out.flags.push("Heading level skips from H"+d.heads[i-1].level+" to H"+d.heads[i].level+": \""+d.heads[i].text.slice(0,60)+"\"");
+  // AI tells
+  for(const r of AI_PHRASES){const m=text.match(new RegExp(r.source,"gi"));if(m)out.ai.push({phrase:m[0],count:m.length});}
+  // claim words
+  for(const [g,rs] of Object.entries(CLAIMS)){const hits=[];for(const r of rs){for(const x of text.matchAll(new RegExp(r.source,"gi"))){const i=x.index;hits.push({word:x[0],context:text.slice(Math.max(0,i-50),i+60).replace(/\s+/g," ")});}}if(hits.length)out.claimWords[g]=hits.slice(0,12);}
+  for(const r of PLACEHOLDERS){const m=text.match(new RegExp(r.source,"g"));if(m)out.placeholders.push({text:m[0],count:m.length});}
+  // extra leads (9.9.9 patch 3)
+  {const ym=(text.match(/\b(?:invest\w*|portfolio|dosage|dose|\d+\s?mg\b|supplements?|medications?|prescriptions?|symptoms?|mortgage|retirement account|funds?|securities|stocks?|bonds?|crypto\w*|principal)\b/gi)||[]).length;
+   const disc=/not (?:financial|medical|legal|tax|investment) advice|consult (?:a|your|an?) \w*\s?(?:doctor|physician|licensed|qualified|tax|financial|attorney|lawyer|professional|adviser|advisor)|talk to (?:a|your) (?:doctor|professional)|ask (?:a|your) (?:doctor|professional|tax professional)|educational purposes|disclaimer|not a substitute|general education|general information|talk with (?:a|your) \\w+|speak (?:to|with) (?:a|your) \\w+/i.test(text);
+   if(ym>=2&&!disc)out.flags.push("YMYL lead: "+ym+" health or money terms and no disclaimer or 'consult a professional' line found. Check reviewer, credentials and disclaimer.");
+   const w2=ws.map(x=>x.toLowerCase());const fill=new Set(["the","a","an","of","to","and","or","in","on","for","is","are","with","your","you","it","that","this","be","as","at","by","from","can","will"]);const best={};
+   for(const n of [4,3,2]){const c={};for(let i=0;i+n<=w2.length;i++){const g=w2.slice(i,i+n);if(g.every(x=>fill.has(x)))continue;const k=g.join(" ");c[k]=(c[k]||0)+1;}for(const [k,v] of Object.entries(c))if(v>=(n===2?10:8))best[k]=v;}
+   const keep=[];for(const [k,v] of Object.entries(best).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length))if(!keep.some(z=>z[0].includes(k)))keep.push([k,v]);
+   keep.slice(0,3).forEach(([k,v])=>out.flags.push("Phrase repeated "+v+" times: \""+k+"\" (a lead for stuffing or padding, never a density target)."));
+   for(const m of text.matchAll(/\b(?:current as of|as of|last updated in|updated in|valid as of|accurate as of)\s+(?:[A-Z][a-z]+\s+)?(20\d\d)\b/gi)){if(+m[1]<new Date().getFullYear())out.flags.push("Old 'as of' statement: \""+m[0]+"\" (stale or fake freshness?).");}
+   const lat=[...text].filter(c=>/\p{L}/u.test(c));const nl=lat.filter(c=>c.charCodeAt(0)>0x24F).length/Math.max(lat.length,1);
+   if(nl<0.2){for(const para of text.split(/\n+/)){const l=[...para].filter(c=>/\p{L}/u.test(c));if(l.length>=15&&l.filter(c=>c.charCodeAt(0)>0x24F).length/l.length>0.5)out.flags.push("Paragraph in another script inside the page: \""+para.slice(0,50)+"\" (stray text or an hreflang page?).");else if(/\b(?:para|nuestros|clientes|habla|hispana|debe|factura|pour|nos|und|wir|unsere)\b.*\b(?:para|nuestros|clientes|habla|hispana|debe|factura|pour|nos|und|wir|unsere)\b/i.test(para))out.flags.push("Paragraph looks non-English inside the page: \""+para.slice(0,50)+"\".");}}
+   const rv=text.match(/\b(?:medically |clinically )?reviewed by\b[^\n]{0,120}|\bfact-?checked by\b[^\n]{0,120}/i);
+   if(rv&&!/\b(?:M\.?D\.?|D\.?O\.?|RN|NP|PA-C|PharmD|CPA|CFA|CFP|JD|J\.D\.|Esq|PhD|licensed|board[- ]certified|license|credential|specialist in)\b|https?:\/\//.test(rv[0]))out.flags.push("Reviewer named without a credential or link: \""+rv[0].slice(0,60)+"\".");}
+  // claims trace: every sentence with a statistic and whether a source marker is in the same or next sentence
+  ss.forEach((s,i)=>{if(STAT.test(s)){const next=ss[i+1]||"",prev=ss[i-1]||"";const ok=SOURCE.test(s)||(SOURCE.test(next)&&next.length<160);
+    let st="NO SOURCE MARKER";if(ok)st="marker found";else if(ownFact(s))st="own price/spec (first-party)";else if(NAMED.test(s+" "+prev))st="named source, no link";out.claimsTrace.push({sentence:s,source:st});}});
+  const unsourced=out.claimsTrace.filter(c=>c.source==="NO SOURCE MARKER").length,named=out.claimsTrace.filter(c=>c.source==="named source, no link").length;
+  if(unsourced)out.flags.push(unsourced+" sentence(s) with a number or statistic, no link and no named source. Confirm each one against the source, or remove it.");
+  if(named)out.notes=(out.notes||[]).concat([named+" sentence(s) name a source but have no link (not flagged): open the source and confirm it says this, with its date."]);
+  {const mp=text.match(/\b(?:published|posted)(?: on)?[:\s]+([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d\d-\d\d)/i),mu=text.match(/\b(?:last )?(?:updated|modified)(?: on)?[:\s]+([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d\d-\d\d)/i);
+   if(mp&&mu){const a=new Date(mp[1].replace(/\./,"")),b=new Date(mu[1].replace(/\./,""));if(!isNaN(a)&&!isNaN(b)&&b<a)out.flags.push("Updated date ("+mu[1]+") is BEFORE published date ("+mp[1]+"). Lead: one of them is wrong.");}}
+  // links
+  const vague=d.links.filter(l=>VAGUE.has(l.text.toLowerCase()));
+  out.links={total:d.links.length,vague:vague.map(l=>l.text||l.href)};
+  if(vague.length)out.flags.push(vague.length+" link(s) with vague anchor text (e.g. \""+vague[0].text+"\").");
+  const noAlt=d.imgs.filter(i=>i.alt==null||i.alt==="").length;if(noAlt&&d.isHtml)out.flags.push(noAlt+" image(s) without alt text (decorative images may be fine).");
+  // dates
+  const today=opts.today?new Date(opts.today):new Date();
+  for(const x of text.matchAll(DATE)){const dt=new Date(x[0].replace(/(\d)(st|nd|rd|th)/,"$1"));if(!isNaN(dt)){out.dates.push({text:x[0],ageDays:Math.round((today-dt)/864e5)});}}
+  const future=out.dates.filter(x=>x.ageDays<0);if(future.length)out.flags.push("A date in the future: "+future[0].text+". Check it.");
+  // answer-first for question headings (markdown/HTML)
+  if(!d.isHtml){const s=stripMd(raw);const re=/^(#{2,6})\s+(.+\?)\s*$/gm;let m;while((m=re.exec(s))){const after=s.slice(m.index+m[0].length).trim().split(/\n/).find(l=>l.trim()&&!/^#/.test(l))||"";const fs=sentences(after)[0]||"";if(!fs||!/\b(is|are|means|costs?|takes?|yes|no)\b|\d/i.test(fs)||/^(great question|good question|there are (?:many|several)|in this section|before we|let'?s )/i.test(fs))out.flags.push("Question heading \""+m[2].slice(0,70)+"\": the first sentence may not answer it directly. Read and confirm.");}}
+  // question type-fit (6 lines) and percent pairs
+  {const SP=/\b(?:many customers (?:enjoy|love)|customers (?:enjoy|love)|years of experience|we pride|we are proud|world[- ]class|second to none|industry[- ]leading|best[- ]in[- ]class|passionate about)\b/i,HM=/^(?:how much|what(?:'s| is| are) the (?:cost|price|fee|rate)|what does .{1,40} cost\b|is there (?:a|an) (?:fee|charge|cost))/i,HN=/^(?:how long|how many|how often|how soon|when (?:will|do|does|can|should)|how far)\b/i,
+   PO=/\d|[$€£₹]|\bfree\b|no (?:extra |additional )?(?:charge|cost|fee)|\bvar(?:y|ies)\b|depends|\bquote[sd]?\b|\bincluded\b/i,TO=/\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|same|next|immediately|instantly|daily|weekly|monthly|yearly|annually|depends|varies|vary)\b/i;
+   const qa=[];if(d.mdb)d.mdb.forEach((b,i)=>{if(b.kind==="h"&&b.level>=2&&b.level<=3&&/\?\s*$/.test(b.text)){const nx=d.mdb.slice(i+1).find(x=>x.kind==="p"||x.kind==="li");if(nx)qa.push([b.text,splitSents(nx.raw)[0]||""]);}});
+   else{const L=d.body.split("\n").map(x=>x.replace(/\s+/g," ").trim());d.heads.forEach(h=>{if(h.level>=2&&h.level<=3&&/\?\s*$/.test(h.text)){const i=L.indexOf(h.text.replace(/\s+/g," ").trim());if(i>=0){const nx=L.slice(i+1).find(x=>x&&!d.heads.some(y=>y.text.replace(/\s+/g," ").trim()===x));if(nx)qa.push([h.text,(sentences(nx)[0]||"")]);}}});}
+   for(const [q,f] of qa){let why=null;if(SP.test(f))why="first sentence praises the business instead of answering";else if(HM.test(q)&&!PO.test(f))why="price question, but the first sentence has no amount, 'free', 'varies' or 'quote'";else if(HN.test(q)&&!TO.test(f))why="time or count question, but the first sentence has no number, time word or 'depends'";
+    if(why)out.flags.push("Question '"+q.slice(0,60)+"': "+why+". Read the answer.");}
+   const PS=new Set("that this with from have been were their which about after before over under than then also into more most some such only each other these those would could should there where while during since because percent rose grew increase increased decrease decreased fell up down by of in to is are was and the for our out not".split(" "));
+   const items=[];ss.flatMap(s=>s.split(/,\s+(?:and|but|while|whereas)\s+|;\s+/)).forEach(s=>{const ps=s.match(/(?<![\w.])(\d+(?:\.\d+)?)\s?%/g);if(ps){const ws2=new Set((s.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>!PS.has(w)));items.push([ps[0].replace(/\s/g,""),ws2]);}});
+   const pp=[];for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const sh=[...items[i][1]].filter(w=>items[j][1].has(w));if(items[i][0]!==items[j][0]&&sh.length>=2)pp.push(items[i][0]+" vs "+items[j][0]+" (shared words: "+sh.slice(0,5).join(", ")+")");}
+   if(pp.length)out.flags.push("Percentages on the same topic that differ: "+pp.slice(0,4).join("; ")+". Read both and confirm they are different periods or measures, not a contradiction.");}
+  // JSON-LD vs visible
+  for(const n of flatten(d.jsonld)){
+    if(n.__error){out.schema.push("JSON-LD does not parse: "+n.__error);continue;}
+    const ts=[].concat(n["@type"]||[]);
+    if(ts.some(t=>/^(Product|SoftwareApplication|MobileApplication|WebApplication|Service)$/.test(t))){
+      const offers=[].concat(n.offers||[]);for(const o of offers){if(o.price!=null){const p=String(o.price).replace(/[^\d.]/g,"");if(p&&+p!==0&&!hasNum(text,p))out.schema.push("Product price "+o.price+" in JSON-LD is not found in the visible text.");}
+        if(o.price!=null&&!n.image&&ts.includes("Product"))out.schema.push("Product offer without an image property (Merchant listings need one).");}
+      const ar=n.aggregateRating;if(ar){for(const k of ["ratingValue","reviewCount"]){if(ar[k]!=null&&!hasNum(text,ar[k]))out.schema.push("aggregateRating "+k+" "+ar[k]+" in JSON-LD is not found in the visible text.");}}}
+    if(ts.some(t=>/Article|BlogPosting|NewsArticle|TechArticle/.test(t))){if(!n.author)out.schema.push("Article schema has no author.");else{for(const a of [].concat(n.author)){const nm=(typeof a==="string"?a:a&&a.name)||"";if(nm&&!text.toLowerCase().includes(nm.toLowerCase()))out.schema.push("JSON-LD author '"+nm+"' is not found in the visible text (check the byline shown on the page).");}}if(!n.datePublished)out.schema.push("Article schema has no datePublished.");}
+    if(ts.includes("FAQPage"))out.schema.push("FAQPage markup: FAQ rich results ended on 2026-05-07; keep it only if the questions are visible on the page and useful.");
+  }
+  if(out.schema.length)out.flags.push(out.schema.length+" structured-data lead(s); see the schema section.");
+  if(out.placeholders.length)out.flags.push("Placeholder text found: "+out.placeholders.map(p=>p.text).join(", ")+".");
+  return out;
+}
+function flatten(a){const r=[];(function w(x){if(Array.isArray(x))x.forEach(w);else if(x&&typeof x==="object"){if(x["@graph"])w(x["@graph"]);else r.push(x);}})(a);return r;}
+// Overall call from lens verdicts: no composite score.
+function overall(verdicts){const v=Object.values(verdicts);const blockers=v.filter(x=>x.verdict==="Blocker").length,weak=v.filter(x=>x.verdict==="Weak").length,unknown=v.filter(x=>!x.verdict||x.verdict==="Can't judge").length;
+  if(blockers)return{call:"Rework or fix blockers first",note:blockers+" blocker(s): not ready to publish."};
+  if(weak>=4)return{call:"Rework",note:weak+" weak lenses."};
+  if(weak)return{call:"Publish after fixes",note:weak+" weak lens(es)."};
+  if(unknown)return{call:"Not enough information",note:unknown+" lens(es) not yet judged."};
+  return{call:"Ready to publish",note:"No blockers or weak lenses (human sign-off still required)."};}
+
+const LENSES=[["L1", "Intent and page-type fit", "Is this the right kind of page for what searchers or readers want (format, depth, angle, stage)?"], ["L2", "Helpful-content questions", "How does it do on Google's 32 self-assessment questions? Use them as an evidence checklist, not a score."], ["L3", "Information gain and effort", "What does it add that the top results and an AI summary don't: first-hand testing, original data, photos, expert views? Does it pass the logo-swap and two-scroll tests?"], ["L4", "E-E-A-T and who/how/why", "Is it clear who wrote it, why they are qualified, how it was made and why it exists? No invented authors or credentials."], ["L5", "Accuracy and sourcing", "Is every statistic, quote, claim and date true, current and sourced to the original? Any fake freshness dates?"], ["L6", "Answer-first and AI extractability", "Does each question get a direct answer in the first sentence or two? Self-contained passages, named entities, tables for comparisons?"], ["L7", "Structure, readability, accessibility", "Logical headings, scannable sections, reading level fit, plain language, alt text, descriptive links."], ["L8", "On-page and metadata", "Title, meta description, H1, URL, intro, internal links, image names. All metadata human-reviewed."], ["L9", "Structured data", "Valid JSON-LD that matches the visible content, required properties, correct types, no promised rich results."], ["L10", "Voice, style and AI tells", "Matches the brand voice; free of stock AI phrasing, filler and uniform rhythm. Never judged by AI detectors."], ["L11", "Compliance and YMYL risk", "Risky claims (superlatives, guarantees, health, money), disclosures, market rules, YMYL review needs."], ["L12", "Conversion and next step", "Clear offer, objections answered, proof near the call to action, honest pricing, one obvious next step."], ["L13", "Localisation", "Right language, spelling, units, currency, examples and legal terms for the market."], ["L14", "Spam-policy risk", "Scaled or templated content, doorway patterns, keyword stuffing, hidden text, fake freshness, copied content."]];
+const $=id=>document.getElementById(id);const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let R=null;
+$("today").value=new Date().toISOString().slice(0,10);
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("src").value=r.result;};r.readAsText(f);};
+const SAMPLE_DRAFT="<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Stainless Steel Cable Ties: The Complete Buying Guide for Industrial Buyers<\/title>\n<script type=\"application/ld+json\">\n{\"@context\":\"https://schema.org\",\"@type\":\"BlogPosting\",\"headline\":\"Stainless Steel Cable Ties: The Complete Buying Guide\",\"datePublished\":\"2026-03-10\"}\n<\/script>\n<\/head>\n<body>\n<h1>Stainless Steel Cable Ties: The Complete Buying Guide<\/h1>\n<p>Published: March 10, 2026 | Updated: February 2, 2026<\/p>\n<p>Stainless steel cable ties are the go-to choice for harsh outdoor and industrial settings. Studies show that 78% of maintenance teams switch to stainless steel ties within two years.<\/p>\n<h2>Why choose stainless steel cable ties?<\/h2>\n<p>Stainless steel ties resist corrosion, UV light and high heat. After a refresh of our buying guides, organic clicks rose 40%. <a href=\"#\">Click here<\/a> to see our range.<\/p>\n<p>Across the same guides, organic clicks rose 65% after the refresh, which shows how well the content performs.<\/p>\n<h3>How much do stainless steel cable ties cost?<\/h3>\n<p>Stainless steel cable ties are an investment that pays off because they last far longer than nylon ties in tough conditions. Prices depend on size, grade and pack quantity.<\/p>\n<h3>How long does shipping take?<\/h3>\n<p>Orders ship quickly from our warehouse, and our team is always happy to help with tracking questions.<\/p>\n<h2>Grades and materials<\/h2>\n<h4>304 vs 316 stainless steel<\/h4>\n<p>Grade 304 suits most indoor and general outdoor jobs, while grade 316 adds resistance to salt spray and chemicals. [INSERT COMPARISON TABLE]<\/p>\n<p>As of 2024, most industrial buyers choose 316 for coastal installations.<\/p>\n<\/body>\n<\/html>";
+$("sample").onclick=()=>{$("src").value=SAMPLE_DRAFT;$("ctype").value="blog";$("kw").value="stainless steel cable ties";run();$("flags").scrollIntoView({behavior:"smooth",block:"start"});};
+$("clear").onclick=()=>{$("src").value="";$("results").hidden=true;};
+const VERD=["","Strong","Adequate","Weak","Blocker","N/A","Can't judge"];
+function build(){const tb=$("lens").querySelector("tbody");tb.innerHTML="";LENSES.forEach(l=>{const tr=document.createElement("tr");tr.innerHTML="<td>"+l[0]+"</td><td><b>"+esc(l[1])+"</b><br><small>"+esc(l[2])+"</small></td><td><select data-l='"+l[0]+"'>"+VERD.map(v=>"<option>"+v+"</option>").join("")+"</select></td><td><input data-e='"+l[0]+"' style='width:100%' placeholder='quote, count or checked absence'></td>";tb.appendChild(tr);});tb.querySelectorAll("select").forEach(s=>s.onchange=upd);}
+function verdicts(){const o={};LENSES.forEach(l=>{o[l[0]]={verdict:document.querySelector("[data-l='"+l[0]+"']").value,evidence:document.querySelector("[data-e='"+l[0]+"']").value};});return o;}
+function upd(){const v=verdicts();const o=overall(v);$("overall").textContent=o.call;$("overall").className="big "+(/Rework|blocker/i.test(o.call)?"bad":/fixes|Not enough/.test(o.call)?"":"ok");$("overallnote").textContent=o.note;}
+function run(){const raw=$("src").value;if(!raw.trim()){alert("Paste some content first.");return;}
+ R=analyse(raw,{today:$("today").value});$("results").hidden=false;const s=R.stats;
+ const lab={words:"words",sentences:"sentences",avgSentence:"avg sentence (words)",readingGrade:"reading grade (estimate)",sentencesOver30:"sentences over 30 words",headings:"headings",h1:"H1 count",links:"links",images:"images",titleLength:"title characters",metaLength:"meta characters"};
+ $("stats").innerHTML=Object.keys(s).map(k=>"<div class='stat'><b>"+s[k]+"</b><span>"+(lab[k]||k)+"</span></div>").join("");
+ $("flags").innerHTML=R.flags.length?R.flags.map(f=>"<div class='flag'>"+esc(f)+"</div>").join(""):"<span class='ok'>No automatic leads. Judge the lenses by reading.</span>";
+ $("trace").innerHTML=R.claimsTrace.length?"<table><thead><tr><th>Sentence with a number</th><th>Marker nearby</th><th>Source you checked</th></tr></thead><tbody>"+R.claimsTrace.map((c,i)=>"<tr><td>"+esc(c.sentence)+"</td><td class='"+(c.source==="NO SOURCE MARKER"?"bad":c.source==="named source, no link"?"mut":"ok")+"'>"+c.source+"</td><td><input data-t='"+i+"' style='width:100%'></td></tr>").join("")+"</tbody></table>":"<span class='mut'>No sentences with numbers or statistics found.</span>";
+ let w="";if(R.ai.length)w+="<p><b>Stock AI phrases</b> ("+R.ai.reduce((a,x)=>a+x.count,0)+" hits): "+R.ai.map(x=>esc(x.phrase)+" ×"+x.count).join(", ")+". <small>Confirm each by reading; this is not an AI-detector score.</small></p>";
+ for(const g in R.claimWords)w+="<p><b>"+g+"</b> ("+R.claimWords[g].length+" shown)</p><ul>"+R.claimWords[g].map(h=>"<li><code>"+esc(h.word)+"</code> … "+esc(h.context)+"</li>").join("")+"</ul>";
+ if(R.placeholders.length)w+="<p class='bad'>Placeholders: "+R.placeholders.map(p=>esc(p.text)+" ×"+p.count).join(", ")+"</p>";
+ if(R.dates.length)w+="<p><b>Dates found</b>: "+R.dates.slice(0,10).map(d=>esc(d.text)+" ("+d.ageDays+" days ago)").join("; ")+"</p>";
+ {const plain=raw.replace(/<[^>]+>/g," "),skip=/^(steps?|tips?|ways?|reasons?|things?|items?|questions?|examples?|minutes?|hours?|days?|weeks?|months?|seconds?|points?|rules?|mistakes?|types?|kinds?)$/,seen={};
+ const re=/(?<![\w$.,\/-])(\d{1,3}(?:,\d{3})+|\d{1,6})(?![\d,.%\/-]|\s?%)\s+(?:[a-z-]+\s+)?([a-z]{4,})/gi;let m;
+ while((m=re.exec(plain))){const n=m[1],nn=m[2].toLowerCase().replace(/s$/,"");if(skip.test(nn)||skip.test(nn+"s")||/^(19|20)\d\d$/.test(n))continue;(seen[nn]=seen[nn]||{})[n]=1;}
+ const bad=Object.keys(seen).filter(k=>Object.keys(seen[k]).length>=2);
+ w+="<p><b>Number ledger (not flagged)</b>: same word after different numbers: "+bad.length+". Read each pair and decide if they are different things or a contradiction; this page cannot tell.</p>"+(bad.length?"<ul>"+bad.slice(0,8).map(k=>"<li><code>"+esc(k)+"</code>: "+Object.keys(seen[k]).join(", ")+"</li>").join("")+"</ul>":"")+"<p class='note'>Also read by hand: each FAQ answer against its question (does the first sentence answer it, no self-praise), every price and sum, and any author or reviewer name with no credential.</p>";}
+ if(R.notes)w+=R.notes.map(n=>"<p class='note'>"+esc(n)+"</p>").join("");$("words").innerHTML=w||"<span class='ok'>No phrase, claim-word or placeholder hits.</span>";
+ let sc="<p>Links: "+R.links.total+(R.links.vague.length?"; vague anchors: "+R.links.vague.map(esc).join(", "):"")+"</p>";
+ sc+=R.schema.length?R.schema.map(x=>"<div class='flag'>"+esc(x)+"</div>").join(""):"<span class='mut'>No structured-data leads (none found, or none that mismatch the visible text).</span>";
+ $("schema").innerHTML=sc;build();upd();$("results").scrollIntoView({behavior:"smooth"});}
+$("run").onclick=run;
+function traceRows(){return R.claimsTrace.map((c,i)=>{const el=document.querySelector("[data-t='"+i+"']");return {sentence:c.sentence,marker:c.source,source:(el&&el.value.trim())||"UNSOURCED"};});}
+function report(){const v=verdicts(),o=overall(v),s=R.stats;let m="# Content quality report\n\n- Type: "+$("ctype").value+"\n- Main query: "+($("kw").value||"not given")+"\n- Checked on: "+$("today").value+"\n- Inputs: pasted text only. Live SERP check not run. Facts not verified against sources unless listed below.\n\n## Overall call: "+o.call+"\n"+o.note+"\n\n";
+ const tally=["t1","t2","t3","t4"].map(i=>$(i).value);if(tally.some(Boolean))m+="Google's 32 questions (tally, not a quality score): met "+tally[0]+", partly "+tally[1]+", not met "+tally[2]+", N/A "+tally[3]+"\n\n";
+ const bl=LENSES.filter(l=>v[l[0]].verdict==="Blocker");m+="## Blockers\n"+(bl.length?bl.map(l=>"- "+l[0]+" "+l[1]+": "+(v[l[0]].evidence||"evidence missing")).join("\n"):"None recorded")+"\n\n## Lens table\n| # | Lens | Verdict | Evidence |\n|---|---|---|---|\n"+LENSES.map(l=>"| "+l[0]+" | "+l[1]+" | "+(v[l[0]].verdict||"not judged")+" | "+(v[l[0]].evidence||"").replace(/\|/g,"/")+" |").join("\n")+"\n\n";
+ m+="## Exact counts\n"+Object.keys(s).map(k=>"- "+k+": "+s[k]).join("\n")+"\n\n## Leads to confirm\n"+(R.flags.length?R.flags.map(f=>"- "+f).join("\n"):"None")+"\n\n## Claims tracer\n| Sentence | Marker | Source checked |\n|---|---|---|\n"+traceRows().map(t=>"| "+t.sentence.replace(/\|/g,"/")+" | "+t.marker+" | "+t.source.replace(/\|/g,"/")+" |").join("\n")+"\n\n";
+ const HP=["FAQ answers answer their questions","Numbers agree and add up","Authors and reviewers are real and credentialed","Every claim traced to a source opened"];const hp=[...document.querySelectorAll(".hp")];
+ m+="## Human final pass\n"+hp.map((c,i)=>"- ["+(c.checked?"x":" ")+"] "+HP[i]+(c.checked?"":" - NOT DONE")).join("\n")+"\n\n";
+ m+="Counts can differ a few percent from the skill's Python script. Flags are leads, not verdicts. This report has no composite score and does not predict rankings.\n";return m;}
+function prompt(){return "You are grading content with the content-quality-grader method. Work in a fresh session. Rules: judge only what is in the text; every verdict needs a quote, a count or a checked absence; write 'Can't judge' when information is missing; no composite score; any Blocker means not ready; no new facts in rewrites (gaps become [NEED: ...]).\n\nGrade the 14 lenses: "+LENSES.map(l=>l[0]+" "+l[1]).join("; ")+". Verdicts: Strong, Adequate, Weak, Blocker, N/A, Can't judge. Give the top 5 fixes ranked by reader harm, then search impact, then effort, and an overall call (Ready to publish, Publish after fixes, or Rework).\n\nContent type: "+$("ctype").value+"\nMain query: "+($("kw").value||"not given")+"\n\nAutomatic leads from a local checker (confirm each by reading):\n"+(R.flags.map(f=>"- "+f).join("\n")||"none")+"\n\nCONTENT START\n"+$("src").value+"\nCONTENT END";}
+function out(txt,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/markdown"}));a.download=name;a.click();}
+async function cp(t,label){try{await navigator.clipboard.writeText(t);$("msg").textContent=label+" copied.";}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();$("msg").textContent=label+" copied.";}}
+$("dl").onclick=()=>R&&out(report(),"content-quality-report.md");$("cp").onclick=()=>R&&cp(prompt(),"Prompt");$("pr").onclick=()=>{if(!R)return;const w=window.open("","_blank");if(!w){alert("Allow pop-ups to print.");return;}w.document.write("<title>QA report</title><body style='font:14px/1.5 sans-serif;max-width:800px;margin:20px auto'><pre style='white-space:pre-wrap;font:inherit'>"+esc(report())+"</pre></body>");w.document.close();w.focus();w.print();};$("cpr").onclick=()=>R&&cp(report(),"Report");
+</script></main></body></html>

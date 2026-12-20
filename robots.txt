@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://balavignesh886-ship-it.github.io/sitemap.xml

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Technical SEO Audit: E-commerce Site | Balavignesh R</title>
+<meta name="description" content="Hands-on audit of a public e-commerce site: robots.txt, sitemap, canonicals, schema, status codes and Lighthouse data, with fixes and JSON-LD.">
+<link rel="canonical" href="https://balavignesh886-ship-it.github.io/technical-seo-audit.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Balavignesh R">
+<meta property="og:title" content="Technical SEO Audit: E-commerce Site | Balavignesh R">
+<meta property="og:description" content="Hands-on audit of a public e-commerce site: robots.txt, sitemap, canonicals, schema, status codes and Lighthouse data, with fixes and JSON-LD.">
+<meta property="og:url" content="https://balavignesh886-ship-it.github.io/technical-seo-audit.html">
+<meta property="og:image" content="https://balavignesh886-ship-it.github.io/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Balavignesh R">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://balavignesh886-ship-it.github.io/#website","name":"Balavignesh R | SEO & AEO Analyst","url":"https://balavignesh886-ship-it.github.io/","inLanguage":"en","publisher":{"@id":"https://balavignesh886-ship-it.github.io/#person"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://balavignesh886-ship-it.github.io/"},{"@type":"ListItem","position":2,"name":"Technical SEO Audit: E-commerce Site","item":"https://balavignesh886-ship-it.github.io/technical-seo-audit.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="bar"><a class="brand" href="index.html">Balavignesh R</a><nav aria-label="Main"><ul><li><a href="index.html">About</a></li><li><a href="index.html#how-i-work">How I work</a></li><li><a href="index.html#samples">Showcase samples</a></li><li><a href="grader.html">Content grader</a></li><li><a href="index.html#services">Freelance services</a></li><li><a href="collection-page-rewrite.html">Collection rewrite</a></li><li><a href="technical-seo-audit.html">Technical audit</a></li><li><a href="writing/index.html">Writing</a></li></ul></nav></div></header>
+<main id="main">
+
+<p class="eyebrow">Technical SEO audit</p>
+<h1>Technical SEO audit: cabletiesandmore.com</h1>
+<p class="lede">A hands-on audit of a public e-commerce site that is not a client of mine. Everything under "Observed" was fetched with curl, headless Chrome or Lighthouse on 10 December 2026. I report only what I saw.</p>
+<div class="box"><strong>Scope.</strong> The home page, one category page (<code>/black-zip-ties-uv</code>), a second category page (<code>/stainless-steel-cable-ties</code>), robots.txt and the sitemap. I did not crawl the whole site, so site-wide counts are limited to the sitemap. Findings are about the pages tested.</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li><strong>Crawl basics are sound:</strong> robots.txt exists and blocks nothing, canonicals are present and self-referencing, one H1 per page, titles and descriptions are filled in.</li>
+<li><strong>Biggest issue: the sitemap.</strong> 13,236 URL entries but only 2,503 unique URLs, with every <code>lastmod</code> set to the day of the fetch.</li>
+<li><strong>Soft 404s:</strong> a non-existent URL returns HTTP 200 with a "404 Not Found" heading.</li>
+<li><strong>Structured data is present but incomplete:</strong> Product markup with offers that have no <code>@type</code>, and no BreadcrumbList or FAQPage.</li>
+<li><strong>Mobile performance is weak</strong> in a lab test: Lighthouse performance score 0.46 on a 5,000-element page.</li>
+</ul>
+
+<h2 id="observed">What I observed</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Area</th><th>Observed</th><th>Rating</th></tr></thead><tbody>
+<tr><td>robots.txt</td><td><code>https://www.cabletiesandmore.com/robots.txt</code> returns 200. The whole file is one line: <code>Sitemap: https://www.cabletiesandmore.com/google_sitemap</code>. No User-agent or Disallow rules, so no crawler, including AI search bots, is blocked.</td><td>OK</td></tr>
+<tr><td>Sitemap</td><td><code>/google_sitemap</code> returns 200, 3.06 MB. It holds 13,236 <code>&lt;loc&gt;</code> entries but 2,503 unique URLs (10,733 repeats). For example, <code>/black-zip-ties-uv</code> appears 24 times. Every <code>lastmod</code> is 2026-12-10. Each entry carries an hreflang alternate pointing at cabletiesandmore.ca.</td><td>Fix</td></tr>
+<tr><td><code>/sitemap.xml</code></td><td>Returns 200 with an HTML page (not XML) whose canonical is <code>https://www.cabletiesandmore.com/sitemap.xml</code>.</td><td>Fix</td></tr>
+<tr><td>Status codes and redirects</td><td>Home page, <code>/black-zip-ties-uv</code> and <code>/stainless-steel-cable-ties</code> return 200. <code>https://cabletiesandmore.com/</code> returns 301 to the www host. My plain-HTTP requests could not connect from my machine, so I did not test the HTTP to HTTPS redirect.</td><td>OK</td></tr>
+<tr><td>404 handling</td><td><code>/this-page-does-not-exist-xyz</code> returns <strong>200</strong> with an H2 "404 Not Found", the home page title and description, and a canonical pointing to itself. That is a soft 404.</td><td>Fix</td></tr>
+<tr><td>Titles</td><td>Home: 60 characters. <code>/black-zip-ties-uv</code>: "Black Zip Ties | UV Resistant &amp; Heavy Duty Cable Ties | Kable Kontrol®" (70 characters). <code>/stainless-steel-cable-ties</code>: 84 characters. The last two are longer than the roughly 60 characters that search results usually show.</td><td>Improve</td></tr>
+<tr><td>Meta descriptions</td><td>One on each page tested, 149 to 159 characters.</td><td>OK</td></tr>
+<tr><td>Canonicals</td><td>One per page, self-referencing, on all three pages and on the 404 URL.</td><td>OK</td></tr>
+<tr><td>Open Graph / Twitter tags, robots meta</td><td>No Open Graph tags, no Twitter card tags and no robots meta tag on any of the three pages.</td><td>Improve</td></tr>
+<tr><td>Headings (<code>/black-zip-ties-uv</code>)</td><td>One H1, "Black Zip Ties - UV Resistant", then 10 H2s including "Product Overview", "Product Specifications" and "Frequently Asked Questions". Some H3 text in the source is JavaScript template code for reviews.</td><td>OK</td></tr>
+<tr><td>Images</td><td>531 <code>&lt;img&gt;</code> tags in the HTML of <code>/black-zip-ties-uv</code>. 510 have an empty <code>alt=""</code> and 1 has no alt attribute. 496 use a <code>CT-lazy</code> class, and none use the native <code>loading="lazy"</code> attribute. Some of the tags are inside JavaScript templates, so treat the count as approximate.</td><td>Fix</td></tr>
+<tr><td>Structured data, home</td><td>One JSON-LD block: Organization.</td><td>OK</td></tr>
+<tr><td>Structured data, <code>/black-zip-ties-uv</code></td><td>One JSON-LD <code>@graph</code> with 34 Product entries (name, sku, brand, image, category, mpn, gtin12, offers). The <code>offers</code> objects have no <code>@type</code>. None of the products has a description or aggregateRating. No BreadcrumbList or FAQPage, although the page shows a visible FAQ section and breadcrumb markup in the HTML.</td><td>Fix</td></tr>
+</tbody></table></div>
+
+<h2 id="speed">Performance (lab test)</h2>
+<p>The PageSpeed Insights API returned HTTP 429 (daily quota exhausted for keyless requests), so I ran Lighthouse 12.8.2 locally against <code>/black-zip-ties-uv</code> with mobile emulation on 10 December 2026. It is a single lab run, so expect variation, and it is not PSI field data.</p>
+<div class="tablewrap"><table><thead><tr><th>Metric</th><th>Result</th></tr></thead><tbody>
+<tr><td>Category scores</td><td>Performance 0.46, Accessibility 0.75, Best practices 0.71, SEO 0.85</td></tr>
+<tr><td>First Contentful Paint</td><td>4.9 s</td></tr>
+<tr><td>Largest Contentful Paint</td><td>5.5 s</td></tr>
+<tr><td>Total Blocking Time</td><td>740 ms</td></tr>
+<tr><td>Cumulative Layout Shift</td><td>0.045</td></tr>
+<tr><td>Speed Index</td><td>7.2 s</td></tr>
+<tr><td>Server response (root document)</td><td>830 ms</td></tr>
+<tr><td>Total transfer size</td><td>4,449 KiB</td></tr>
+<tr><td>DOM size</td><td>4,991 elements</td></tr>
+</tbody></table></div>
+<p>Lighthouse also flagged links without discernible names, form elements without labels, low colour contrast, heading order, console errors, links that are not crawlable and images with an incorrect aspect ratio.</p>
+
+<h2 id="fixes">Recommended fixes, in priority order</h2>
+<ol>
+<li><strong>Return a real 404.</strong> Send HTTP 404 for unknown URLs and give the template a unique title, and drop the self-referencing canonical. This stops thin duplicates from entering the index.</li>
+<li><strong>Rebuild the sitemap.</strong> One entry per URL, real <code>lastmod</code> dates (only when the content changes), and split the file if it grows. I could not see a reason for the repeats.</li>
+<li><strong>Fix the Product markup.</strong> Add <code>"@type": "Offer"</code> to each offer, and consider an <code>aggregateRating</code> only where real reviews are shown on the page. Example below.</li>
+<li><strong>Add BreadcrumbList and FAQPage</strong> where the page already shows breadcrumbs and an FAQ, as in the examples below. Google limits FAQ rich results to a small set of sites, so treat FAQPage as clear machine-readable structure rather than a search feature.</li>
+<li><strong>Write alt text</strong> for product and informational images, leave <code>alt=""</code> only for purely decorative ones, and use native <code>loading="lazy"</code> below the fold.</li>
+<li><strong>Shorten titles</strong> to about 60 characters, lead with the primary keyword, and add Open Graph tags.</li>
+<li><strong>Cut page weight.</strong> About 5,000 DOM elements and 531 images on one category page is heavy. Paginate or lazy-render the product table, and compress and size images.</li>
+</ol>
+
+<h3>Example: Product JSON-LD with a valid Offer</h3>
+<pre><code>{
+  &quot;@context&quot;: &quot;https://schema.org&quot;,
+  &quot;@type&quot;: &quot;Product&quot;,
+  &quot;name&quot;: &quot;Kable Kontrol Black Zip Ties - 4 Inch - UV Resistant Nylon - 18 Lbs - 100 pc Pack&quot;,
+  &quot;sku&quot;: &quot;ct242&quot;,
+  &quot;brand&quot;: { &quot;@type&quot;: &quot;Brand&quot;, &quot;name&quot;: &quot;Kable Kontrol&quot; },
+  &quot;image&quot;: &quot;https://www.cabletiesandmore.com/images/gallery/ct242-kable-kontrol-4-inch-18-lbs-black-cable-ties.jpg&quot;,
+  &quot;offers&quot;: {
+    &quot;@type&quot;: &quot;Offer&quot;,
+    &quot;url&quot;: &quot;https://www.cabletiesandmore.com/black-zip-ties-uv?pid=14&quot;,
+    &quot;price&quot;: &quot;0.39&quot;,
+    &quot;priceCurrency&quot;: &quot;USD&quot;,
+    &quot;availability&quot;: &quot;https://schema.org/InStock&quot;,
+    &quot;itemCondition&quot;: &quot;https://schema.org/NewCondition&quot;
+  }
+}</code></pre>
+<p class="meta">Built from the first product in the page's own markup. The change is the added <code>@type</code> on the offer, and full schema.org URLs for availability and condition.</p>
+<h3>Example: BreadcrumbList</h3>
+<pre><code>{
+  &quot;@context&quot;: &quot;https://schema.org&quot;,
+  &quot;@type&quot;: &quot;BreadcrumbList&quot;,
+  &quot;itemListElement&quot;: [
+    { &quot;@type&quot;: &quot;ListItem&quot;, &quot;position&quot;: 1, &quot;name&quot;: &quot;Home&quot;, &quot;item&quot;: &quot;https://www.cabletiesandmore.com/&quot; },
+    { &quot;@type&quot;: &quot;ListItem&quot;, &quot;position&quot;: 2, &quot;name&quot;: &quot;Black Zip Ties - UV Resistant&quot;, &quot;item&quot;: &quot;https://www.cabletiesandmore.com/black-zip-ties-uv&quot; }
+  ]
+}</code></pre>
+
+<h2 id="not-tested">Not tested</h2>
+<ul>
+<li>A full-site crawl (for example in Screaming Frog), so broken links, redirect chains and orphan pages are not covered.</li>
+<li>The HTTP to HTTPS redirect, because plain-HTTP requests did not connect from my machine.</li>
+<li>Real-user (field) Core Web Vitals data, because the PSI API was not available without a key.</li>
+<li>Rich Results Test validation of the markup. I parsed the JSON-LD and read the properties myself.</li>
+</ul>
+
+</main>
+<footer class="site"><div class="bar"><span>&copy; 2026 Balavignesh R. SEO &amp; AEO Analyst, Vellore, Tamil Nadu. <a href="mailto:balavignesh886@gmail.com">balavignesh886@gmail.com</a> &middot; <a href="https://www.linkedin.com/in/balavignesh-r-656035242/" rel="me noopener">LinkedIn</a> &middot; <a href="https://github.com/balavignesh886-ship-it" rel="me noopener">GitHub</a></span></div></footer>
+</body>
+</html>
